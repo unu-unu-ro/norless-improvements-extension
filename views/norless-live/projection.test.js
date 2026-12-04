@@ -90,6 +90,12 @@ describe("getWindowMessages", () => {
     expect(text).not.toContain("nextline");
   });
 
+  test("an empty line stays a blank line", () => {
+    const gap = { ...chorus, languages: { ro: { ...chorus.languages.ro, lines: ["Lumină ești", "", "Preot în ceruri"] } } };
+    const { text } = getWindowMessages(gap, "ro", shown(null)).messages[0].payload;
+    expect(text).toContain("<p><strong>Lumină ești</strong></p><p><strong>&nbsp;</strong></p><p><strong>Preot în ceruri</strong></p>");
+  });
+
   test("a verse isn't italic", () => {
     const verse = { ...chorus, languages: { ro: { ...chorus.languages.ro, part: { label: "1", kind: "verse", n: 1, total: 4 } } } };
     expect(getWindowMessages(verse, "ro", shown(null)).messages[0].payload.text).not.toContain("italic");
