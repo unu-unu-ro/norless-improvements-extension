@@ -11,6 +11,7 @@
 const finalCharacter = '<span class="final" style="position: relative;top: -0.5em;font-size: 80%;font-style: normal;">🌤</span>';
 
 // The HTML projected for a song part: progress, key, title, lines and the next line.
+// An empty line (a lone "." in Norless) keeps its height, as Norless's own screens show it.
 function getTextToProject({ progress, key, title, refrain, paragraphs, nextLine } = {}) {
   // leave some space at bottom if next line exists (1.2em should be enough for one line)
   const nextLineStyle = "opacity: 0.5; position: fixed; bottom: 10px; font-size: 0.7em;";
@@ -23,7 +24,7 @@ function getTextToProject({ progress, key, title, refrain, paragraphs, nextLine 
       <span style="opacity: 0.6">${title}</span>
     </h1>
     <div class="singlelines bold" style="${nextLine ? "padding: 0 0 1.2em 0;" : ""}; ${refrainStyle}">
-      ${paragraphs.map(line => `<p><strong>${line}</strong></p>`).join("")}
+      ${paragraphs.map(line => `<p><strong>${line || "&nbsp;"}</strong></p>`).join("")}
     </div>
     ${nextLine ? `<div class="singlelines nextline" style="${nextLineStyle}"><p><strong>${nextLine}</strong></p></div>` : ""}
   `;
