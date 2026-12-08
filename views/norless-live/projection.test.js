@@ -122,6 +122,31 @@ describe("getWindowMessages", () => {
     expect(actions(getWindowMessages({ ...chorus, kind: null, languages: {} }, "ro", { text: "", frame: up.shown.frame }))).toEqual(['updateFrame:""']);
   });
 
+  test("a moment's slides: Norless's projector page in the window's language, once for every slide and while blank; text where it has none", () => {
+    const slide = (heading, blank = false) => ({
+      type: "norless:live",
+      kind: "moment",
+      blank,
+      key: null,
+      page: null,
+      screens: { ro: "https://norless.com/s/ro-secret" },
+      languages: {
+        ro: { title: heading, part: null, lines: [], next: null },
+        uk: { title: heading, part: null, lines: [], next: null }
+      }
+    });
+    const up = getWindowMessages(slide("Leviticul 4"), "ro", shown("x"));
+    expect(actions(up)).toEqual(["updateFrame:https://norless.com/s/ro-secret"]);
+    expect(getWindowMessages(slide("De ce mulțumim?"), "ro", up.shown).messages).toEqual([]);
+    expect(getWindowMessages(slide("De ce mulțumim?", true), "ro", up.shown).messages).toEqual([]);
+    // the next song: the page goes, its text comes
+    expect(actions(getWindowMessages(chorus, "ro", up.shown))).toEqual(['updateFrame:""', "updateText:text"]);
+    // a language no projector shows, or a Norless without screens: the slide's text
+    expect(actions(getWindowMessages(slide("Leviticul 4"), "uk", shown("x")))).toEqual(["updateText:text"]);
+    const { screens, ...older } = slide("Leviticul 4");
+    expect(actions(getWindowMessages(older, "ro", shown("x")))).toEqual(["updateText:text"]);
+  });
+
   test("a blank page is blank", () => {
     expect(actions(getWindowMessages({ ...page, blank: true }, "ro", shown("x", "https://example.org/start")))).toEqual(['updateFrame:""', 'updateText:""']);
   });

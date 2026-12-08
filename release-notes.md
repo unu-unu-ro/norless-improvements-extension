@@ -4,6 +4,10 @@ for [Chrome extension for Norless improvements](README.md) by [@Matei Nicolae](h
 
 Works together with [Project verses from bible.com](https://chromewebstore.google.com/detail/project-verses-from-bible/fklnkmnlobkpoiifnbnemdpamheoanpj) extension.
 
+## 2.9.0 (soon)
+
+- [x] 🎞️ **Sermon slides in their own look**: while a moment's slides from PowerPoint are live in Norless, its message carries `screens` (each language's projector page), and the window shows that page full size (`updateFrame`) instead of the slide's text: the slides keep their colors, fonts and background video, which plays on from slide to slide since the page stays the same; a language without a projector, or an older Norless, still gets the text
+
 ## 2.8.0 (soon)
 
 - [x] 📖 **Readings projected by bible.com**: when a planned Bible reading goes live in Norless (`norless:live` with `reading: { usfm: "JHN 3:16-18" }`), bible.com opens the chapter and projects the verses (`projectVerses`), in the windows that have a language; the same reading projects again once live has moved on and comes back to it

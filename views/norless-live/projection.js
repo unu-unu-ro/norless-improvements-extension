@@ -84,9 +84,24 @@ function getUnknownWindowState() {
 }
 
 /**
+ * The page a window shows full size, else null: a page up (before / after the service),
+ * or while a moment's slides are live (a sermon from PowerPoint), blank or not, Norless's
+ * projector page for the window's language (`screens`), which draws the slides in their own
+ * look, its background video playing on from slide to slide, and blanks by itself.
+ */
+function getWindowPage(live, language) {
+  const screen = live.kind === "moment" && live.screens ? live.screens[language] : null;
+  if (typeof screen === "string" && screen) {
+    return screen;
+  }
+  return !live.blank && live.kind === "page" && live.page ? live.page : null;
+}
+
+/**
  * The messages for one window, and what it shows after them.
  * - blank, or nothing live: empty text
- * - a page (before / after the service): updateFrame with its url; removed when it leaves
+ * - a page (before / after the service), or a moment's slides in Norless's projector page:
+ *   updateFrame with its url, once for all the slides; removed when it leaves
  * - a reading: the window is left alone (the verses come from bible.com)
  * - a song or a moment: its text in `language`; nothing sent when it's unchanged
  * @param {Object} live a "norless:live" message
@@ -98,12 +113,13 @@ function getWindowMessages(live, language, shown) {
   const messages = [];
   let { text, frame } = shown;
 
-  if (!live.blank && live.kind === "page" && live.page) {
-    if (frame !== live.page) {
-      messages.push({ action: "updateFrame", payload: { url: live.page } });
+  const url = getWindowPage(live, language);
+  if (url) {
+    if (frame !== url) {
+      messages.push({ action: "updateFrame", payload: { url } });
     }
     return {
-      shown: { text, frame: live.page },
+      shown: { text, frame: url },
       messages
     };
   }
