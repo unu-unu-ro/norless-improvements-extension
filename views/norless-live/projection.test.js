@@ -6,7 +6,7 @@ const vm = require("vm");
 const context = vm.createContext({});
 vm.runInContext(fs.readFileSync(path.join(__dirname, "projection.js"), "utf8"), context);
 const { getWindowLanguage, getWindowMessages, getUnknownWindowState, getHelloWindows, getReadingRequest, getVerseMessage } = context;
-const finalCharacter = vm.runInContext("finalCharacter", context);
+const finalMark = mark => `font-style: normal;">${mark}</span>`;
 
 const chorus = {
   type: "norless:live",
@@ -19,13 +19,15 @@ const chorus = {
       title: "Har minunat",
       part: { label: "R", kind: "chorus", n: 2, total: 4 },
       lines: ["Slavă ție ×2", "Doamne"],
-      next: "Am fost pierdut"
+      next: "Am fost pierdut",
+      end: null
     },
     ru: {
       title: "О благодать",
       part: { label: "R", kind: "chorus", n: 2, total: 2 },
       lines: ["Слава <Тебе>"],
-      next: null
+      next: null,
+      end: "❄️"
     }
   }
 };
@@ -81,13 +83,25 @@ describe("getWindowMessages", () => {
     expect(text).toContain("font-style: italic;");
     expect(text).toContain("nextline");
     expect(text).toContain("Am fost pierdut");
-    expect(text).not.toContain(finalCharacter);
+    expect(text).not.toContain('class="final"');
   });
 
-  test("the last part gets the final mark; lines are escaped", () => {
+  test("the last part gets Norless's end mark after its last line; lines are escaped", () => {
     const { text } = getWindowMessages(chorus, "ru", shown(null)).messages[0].payload;
-    expect(text).toContain("Слава &lt;Тебе&gt;" + finalCharacter);
+    expect(text).toMatch(/Слава &lt;Тебе&gt;<span class="final"[^>]*>❄️<\/span>/);
     expect(text).not.toContain("nextline");
+  });
+
+  test("a text gets the end mark Norless sends, in summer a sun", () => {
+    const news = {
+      ...chorus,
+      kind: "moment",
+      key: null,
+      languages: { ro: { title: "Anunțuri", part: null, lines: ["Marți, repetiție"], next: null, end: "☀️" } }
+    };
+    const { text } = getWindowMessages(news, "ro", shown(null)).messages[0].payload;
+    expect(text).toContain("Marți, repetiție" + '<span class="final"');
+    expect(text).toContain(finalMark("☀️"));
   });
 
   test("an empty line stays a blank line", () => {

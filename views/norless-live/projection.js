@@ -7,8 +7,11 @@
 // and the bible.com extension's "verse" messages back to the page ("norless:verse").
 // No chrome.* / DOM here (unit tested in projection.test.js).
 
-// The mark after the last part of a song.
-const finalCharacter = '<span class="final" style="position: relative;top: -0.5em;font-size: 80%;font-style: normal;">🌤</span>';
+// The mark after the last line, as Norless sends it in `end`: on a song's last part and a
+// text, ❄️ from December to February, ☀️ from June to August, 🌤️ otherwise (null elsewhere).
+function getFinalMark(mark) {
+  return `<span class="final" style="position: relative;top: -0.5em;font-size: 80%;font-style: normal;">${escapeHtml(mark)}</span>`;
+}
 
 // The HTML projected for a song part: progress, key, title, lines and the next line.
 // An empty line (a lone "." in Norless) keeps its height, as Norless's own screens show it.
@@ -56,7 +59,7 @@ function escapeHtml(text) {
 }
 
 // The HTML for one language, as projected: progress, key, title, lines,
-// next line, italic chorus and the final mark on the last part. "" when the message has
+// next line, italic chorus and Norless's end mark after the last line. "" when the message has
 // no text in that language (eg. a song without a version in it).
 function getLiveText(live, language) {
   const text = live.languages[language];
@@ -65,8 +68,8 @@ function getLiveText(live, language) {
   }
   const { part } = text;
   const paragraphs = text.lines.map(escapeHtml);
-  if (part && part.n === part.total && paragraphs.length) {
-    paragraphs[paragraphs.length - 1] += finalCharacter;
+  if (text.end && paragraphs.length) {
+    paragraphs[paragraphs.length - 1] += getFinalMark(text.end);
   }
   return getTextToProject({
     progress: part ? `${part.n}/${part.total}` : "",
