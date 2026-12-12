@@ -7,8 +7,9 @@
 // and the bible.com extension's "verse" messages back to the page ("norless:verse").
 // No chrome.* / DOM here (unit tested in projection.test.js).
 
-// The mark after the last line, as Norless sends it in `end`: on a song's last part and a
-// text, ❄️ from December to February, ☀️ from June to August, 🌤️ otherwise (null elsewhere).
+// The mark after the last line, as Norless sends it in `end` on a song's last part and a
+// text, by the season: ⭐ from 11 December to the year's end, ❄️ the rest of winter, one a
+// day of 🌱🌿🌸 in spring, ☀️🌻🌾 in summer and 🍂🍁🍇 in autumn (null elsewhere).
 function getFinalMark(mark) {
   return `<span class="final" style="position: relative;top: -0.5em;font-size: 80%;font-style: normal;">${escapeHtml(mark)}</span>`;
 }

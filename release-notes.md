@@ -6,7 +6,7 @@ Works together with [Project verses from bible.com](https://chromewebstore.googl
 
 ## 2.9.0 (soon)
 
-- [x] ❄️ **The end mark follows the season, as Norless's own screens**: a song's last part and a text end with the mark Norless sends in `end` (❄️ from December to February, ☀️ from June to August, 🌤️ otherwise), where the window always put 🌤; Norless decides it for every screen, so the windows and its projector and stage TV show the same mark
+- [x] ❄️ **The end mark follows the season, as Norless's own screens**: a song's last part and a text end with the mark Norless sends in `end` (⭐ from 11 December to the year's end, ❄️ the rest of winter, one a day of 🌱🌿🌸 in spring, ☀️🌻🌾 in summer and 🍂🍁🍇 in autumn), where the window always put 🌤; Norless decides it for every screen, so the windows and its projector and stage TV show the same mark
 - [x] 🎞️ **Sermon slides in their own look**: while a moment's slides from PowerPoint are live in Norless, its message carries `screens` (each language's projector page), and the window shows that page full size (`updateFrame`) instead of the slide's text: the slides keep their colors, fonts and background video, which plays on from slide to slide since the page stays the same; a language without a projector, or an older Norless, still gets the text
 
 ## 2.8.0 (soon)
