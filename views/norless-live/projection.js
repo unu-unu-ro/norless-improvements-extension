@@ -13,6 +13,12 @@ function getFinalMark(mark) {
   return `<span class="final" style="position: relative;top: -0.5em;font-size: 80%;font-style: normal;">${escapeHtml(mark)}</span>`;
 }
 
+// Whether a norless.com page may project. A screen's window (/s/..., an output or a test) opened
+// from another Norless page leaves it to that page: each would send the same live again.
+function canClaimProjection(pathname, openedByNorless) {
+  return !(openedByNorless && pathname.startsWith("/s/"));
+}
+
 // The HTML projected for a song part: progress, key, title, lines and the next line.
 // An empty line (a lone "." in Norless) keeps its height, as Norless's own screens show it.
 function getTextToProject({ progress, key, title, refrain, paragraphs, nextLine } = {}) {

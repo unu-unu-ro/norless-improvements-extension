@@ -6,6 +6,7 @@ Works together with [Project verses from bible.com](https://chromewebstore.googl
 
 ## 2.9.0 (soon)
 
+- [x] 🪟 **Norless's output windows no longer project by themselves**: an output or test window opened from Norless leaves the bible.com windows to the page that opened it, so they no longer open twice, and a sermon's slides keep their own look when an output window gets the focus
 - [x] ❄️ **The end mark follows the season, as Norless's own screens**: a song's last part and a text end with the mark Norless sends in `end` (❄️ from December to February, ☀️ from June to August, 🌤️ otherwise), where the window always put 🌤; Norless decides it for every screen, so the windows and its projector and stage TV show the same mark
 - [x] 🎞️ **Sermon slides in their own look**: while a moment's slides from PowerPoint are live in Norless, its message carries `screens` (each language's projector page), and the window shows that page full size (`updateFrame`) instead of the slide's text: the slides keep their colors, fonts and background video, which plays on from slide to slide since the page stays the same; a language without a projector, or an older Norless, still gets the text
 

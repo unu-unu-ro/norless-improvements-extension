@@ -5,7 +5,8 @@
 // (toolbar popup), again whenever they change; the page answers with a "norless:live"
 // message at once and on every change, and each window gets its language; a reading is
 // projected by bible.com (projectVerses), whose verses come back to the page as
-// "norless:verse". With several Norless tabs open, only the tab focused last projects.
+// "norless:verse". With several Norless tabs open, only the tab focused last projects
+// (never an output window opened from Norless, its opener does).
 
 const NORLESS_ACTIVE_TAB_KEY = "norlessActiveTab"; // chrome.storage.local
 
@@ -100,7 +101,19 @@ function reproject() {
 // =======================
 // The tab focused last projects
 // =======================
+function isOpenedByNorless() {
+  try {
+    const { opener } = window;
+    return !!opener && !opener.closed && opener.location.origin === location.origin;
+  } catch {
+    return false; // opened by another site
+  }
+}
+
 function claimProjection() {
+  if (!canClaimProjection(location.pathname, isOpenedByNorless())) {
+    return;
+  }
   chrome.storage.local.set({
     [NORLESS_ACTIVE_TAB_KEY]: norlessTabId
   });

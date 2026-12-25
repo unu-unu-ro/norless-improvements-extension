@@ -5,7 +5,7 @@ const vm = require("vm");
 
 const context = vm.createContext({});
 vm.runInContext(fs.readFileSync(path.join(__dirname, "projection.js"), "utf8"), context);
-const { getWindowLanguage, getWindowMessages, getUnknownWindowState, getHelloWindows, getReadingRequest, getVerseMessage } = context;
+const { getWindowLanguage, getWindowMessages, getUnknownWindowState, getHelloWindows, getReadingRequest, getVerseMessage, canClaimProjection } = context;
 const finalMark = mark => `font-style: normal;">${mark}</span>`;
 
 const chorus = {
@@ -213,6 +213,18 @@ describe("getReadingRequest", () => {
   test("a reading without a USFM reference: nothing", () => {
     expect(request(reading, null, [1, 2])).toEqual({ last: null, payload: null });
     expect(request({ ...reading, reading: null }, null, [1, 2])).toEqual({ last: null, payload: null });
+  });
+});
+
+describe("canClaimProjection", () => {
+  test("an output window opened from Norless leaves it to its opener", () => {
+    expect(canClaimProjection("/s/secret", true)).toBe(false);
+  });
+
+  test("a screen's page opened by itself, and any other page, may project", () => {
+    expect(canClaimProjection("/s/secret", false)).toBe(true);
+    expect(canClaimProjection("/example/live", true)).toBe(true);
+    expect(canClaimProjection("/example/live", false)).toBe(true);
   });
 });
 
