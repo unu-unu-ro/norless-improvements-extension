@@ -76,7 +76,10 @@ describe("getWindowMessages", () => {
     expect(messages).toHaveLength(1);
     const { text, markdown } = messages[0].payload;
     expect(markdown).toBe(false);
-    expect(text).toContain(">2/4</span>");
+    // The second of four parts: a dot each, that one filled.
+    const dots = text.match(/<span style="[^"]*border-radius: 50%;[^"]*"><\/span>/g);
+    expect(dots.map(dot => dot.includes("background: currentColor"))).toEqual([false, true, false, false]);
+    expect(text).not.toContain("2/4");
     expect(text).toContain(">G</span>");
     expect(text).toContain("Har minunat");
     expect(text).toContain("<p><strong>Slavă ție ×2</strong></p><p><strong>Doamne</strong></p>");
