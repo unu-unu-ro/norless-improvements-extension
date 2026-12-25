@@ -4,13 +4,13 @@ for [Chrome extension for Norless improvements](README.md) by [@Matei Nicolae](h
 
 Works together with [Project verses from bible.com](https://chromewebstore.google.com/detail/project-verses-from-bible/fklnkmnlobkpoiifnbnemdpamheoanpj) extension.
 
-## 2.9.0 (soon)
+## 2.9.0 (2026-12-25)
 
 - [x] 🪟 **Norless's output windows no longer project by themselves**: an output or test window opened from Norless leaves the bible.com windows to the page that opened it, so they no longer open twice, and a sermon's slides keep their own look when an output window gets the focus
 - [x] ❄️ **The end mark follows the season, as Norless's own screens**: a song's last part and a text end with the mark Norless sends in `end` (❄️ from December to February, ☀️ from June to August, 🌤️ otherwise), where the window always put 🌤; Norless decides it for every screen, so the windows and its projector and stage TV show the same mark
 - [x] 🎞️ **Sermon slides in their own look**: while a moment's slides from PowerPoint are live in Norless, its message carries `screens` (each language's projector page), and the window shows that page full size (`updateFrame`) instead of the slide's text: the slides keep their colors, fonts and background video, which plays on from slide to slide since the page stays the same; a language without a projector, or an older Norless, still gets the text
 
-## 2.8.0 (soon)
+## 2.8.0 (2026-12-20)
 
 - [x] 📖 **Readings projected by bible.com**: when a planned Bible reading goes live in Norless (`norless:live` with `reading: { usfm: "JHN 3:16-18" }`), bible.com opens the chapter and projects the verses (`projectVerses`), in the windows that have a language; the same reading projects again once live has moved on and comes back to it
 - [x] 🔁 **Norless sees the verses on screen**: the extension listens to what bible.com projects (a reading, or verses clicked on bible.com) and tells the norless.com tab that projects: `norless:verse` with `index` (1 or 2), `reference` (eg. `"VDC Ioan 3:16-18"`, `null` once the window is cleared) and `text` (the verses as the window shows them, one per line, `null` once cleared), so Norless previews each window with its verses; needs [Project verses from bible.com](https://chromewebstore.google.com/detail/project-verses-from-bible/fklnkmnlobkpoiifnbnemdpamheoanpj) with its `verse` messages
