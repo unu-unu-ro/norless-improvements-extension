@@ -13,22 +13,31 @@ function getFinalMark(mark) {
   return `<span class="final" style="position: relative;top: -0.5em;font-size: 80%;font-style: normal;">${escapeHtml(mark)}</span>`;
 }
 
+// Where the song is, as Norless's own projector shows it: a dot per part, the live one filled.
+// Drawn, not typed (●○), since fonts give the two characters different sizes. No "version"
+// class, which would put them in a box.
+function getPartDots({ n, total }) {
+  const dot = "display: inline-block; box-sizing: border-box; width: 0.5em; height: 0.5em; margin-right: 0.25em; border: 0.08em solid currentColor; border-radius: 50%;";
+  const dots = Array.from({ length: total }, (_, i) => `<span style="${dot}${i + 1 === n ? " background: currentColor;" : ""}"></span>`);
+  return `<span class="part-dots" style="display: inline-block; vertical-align: middle; line-height: 1; letter-spacing: 0; opacity: 0.85;">${dots.join("")}</span>`;
+}
+
 // Whether a norless.com page may project. A screen's window (/s/..., an output or a test) opened
 // from another Norless page leaves it to that page: each would send the same live again.
 function canClaimProjection(pathname, openedByNorless) {
   return !(openedByNorless && pathname.startsWith("/s/"));
 }
 
-// The HTML projected for a song part: progress, key, title, lines and the next line.
+// The HTML projected for a song part: progress (its dots), key, title, lines and the next line.
 // An empty line (a lone "." in Norless) keeps its height, as Norless's own screens show it.
-function getTextToProject({ progress, key, title, refrain, paragraphs, nextLine } = {}) {
+function getTextToProject({ progress = "", key, title, refrain, paragraphs, nextLine } = {}) {
   // leave some space at bottom if next line exists (1.2em should be enough for one line)
   const nextLineStyle = "opacity: 0.5; position: fixed; bottom: 10px; font-size: 0.7em;";
   const refrainStyle = refrain ? "font-style: italic;" : "";
 
   return `
     <h1 class="reference" style="font-variant-caps: normal; letter-spacing: normal;">
-      ${progress ? `<span class="version" style="font-size: 0.8em; letter-spacing: 0.2rem;">${progress}</span>` : ""}
+      ${progress}
       ${key ? `<span class="version" style="font-size: 0.8em; opacity: 1;">${key}</span>` : ""}
       <span style="opacity: 0.6">${title}</span>
     </h1>
@@ -78,7 +87,7 @@ function getLiveText(live, language) {
     paragraphs[paragraphs.length - 1] += getFinalMark(text.end);
   }
   return getTextToProject({
-    progress: part ? `${part.n}/${part.total}` : "",
+    progress: part ? getPartDots(part) : "",
     key: live.key ? escapeHtml(live.key) : "",
     title: escapeHtml(text.title),
     refrain: part ? part.kind === "chorus" : false,

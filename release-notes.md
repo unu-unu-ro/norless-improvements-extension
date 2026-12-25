@@ -4,6 +4,10 @@ for [Chrome extension for Norless improvements](README.md) by [@Matei Nicolae](h
 
 Works together with [Project verses from bible.com](https://chromewebstore.google.com/detail/project-verses-from-bible/fklnkmnlobkpoiifnbnemdpamheoanpj) extension.
 
+## 2.9.1 (soon)
+
+- [x] ⚪ **Dots for the song's parts**: instead of `2/4` in a small box, a song shows a dot per part, the live one filled, as Norless's own projector does, so the room sees how far the song is without reading a number
+
 ## 2.9.0 (2026-12-25)
 
 - [x] 🪟 **Norless's output windows no longer project by themselves**: an output or test window opened from Norless leaves the bible.com windows to the page that opened it, so they no longer open twice, and a sermon's slides keep their own look when an output window gets the focus
