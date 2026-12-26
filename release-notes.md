@@ -4,6 +4,10 @@ for [Chrome extension for Norless improvements](README.md) by [@Matei Nicolae](h
 
 Works together with [Project verses from bible.com](https://chromewebstore.google.com/detail/project-verses-from-bible/fklnkmnlobkpoiifnbnemdpamheoanpj) extension.
 
+## 2.10.0 (soon)
+
+- [x] 📖 **Readings' text for Norless's own screens**: Norless shows a reading verse by verse on its projectors, stage TVs and phones, each in its own language, and asks this extension for the words of the versions it has no licence for (VDC, UBIO...): `norless:get-verses` with `version` (bible.com id) and `reference` (a chapter, eg. `JHN 3`) is answered with `norless:verses` (`status`, `verses: [{ verse, text }]`) by the bible.com extension's `getVerses`, one chapter at a time, nothing projected; the hello says `verses: true` when it can
+
 ## 2.9.0 (2026-12-25)
 
 - [x] 🪟 **Norless's output windows no longer project by themselves**: an output or test window opened from Norless leaves the bible.com windows to the page that opened it, so they no longer open twice, and a sermon's slides keep their own look when an output window gets the focus

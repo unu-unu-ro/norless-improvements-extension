@@ -5,7 +5,17 @@ const vm = require("vm");
 
 const context = vm.createContext({});
 vm.runInContext(fs.readFileSync(path.join(__dirname, "projection.js"), "utf8"), context);
-const { getWindowLanguage, getWindowMessages, getUnknownWindowState, getHelloWindows, getReadingRequest, getVerseMessage, canClaimProjection } = context;
+const {
+  getWindowLanguage,
+  getWindowMessages,
+  getUnknownWindowState,
+  getHelloWindows,
+  getReadingRequest,
+  getVerseMessage,
+  getVersesRequest,
+  getVersesAnswer,
+  canClaimProjection
+} = context;
 const finalMark = mark => `font-style: normal;">${mark}</span>`;
 
 const chorus = {
@@ -249,5 +259,41 @@ describe("getVerseMessage", () => {
     expect(verse({ index: 3, reference: "x" })).toBeNull();
     expect(verse(undefined)).toBeNull();
     expect(getVerseMessage(undefined)).toBeNull();
+  });
+});
+
+describe("getVersesRequest / getVersesAnswer", () => {
+  const plain = value => JSON.parse(JSON.stringify(value));
+  const request = { version: 191, reference: "JHN 3" };
+  const verses = [{ verse: "16", text: "Fiindcă atât de mult..." }];
+
+  test("a chapter in a version, as getVerses takes it", () => {
+    expect(plain(getVersesRequest({ type: "norless:get-verses", ...request, project: true }))).toEqual(request);
+  });
+
+  test("anything else isn't one", () => {
+    for (const message of [
+      undefined,
+      { type: "norless:live", ...request },
+      { type: "norless:get-verses", version: "191", reference: "JHN 3" },
+      { type: "norless:get-verses", version: 191, reference: "" }
+    ]) {
+      expect(getVersesRequest(message)).toBeNull();
+    }
+  });
+
+  test("the answer says what was asked, with the verses", () => {
+    const response = { status: 200, reference: "Ioan 3", version: { id: 191, name: "VDC" }, verses, text: "..." };
+    expect(plain(getVersesAnswer(request, response))).toEqual({ type: "norless:verses", ...request, status: 200, verses });
+  });
+
+  test("a chapter the version lacks, and no answer at all: no verses", () => {
+    expect(plain(getVersesAnswer(request, { status: 422, error: "Chapter not found" }))).toEqual({
+      type: "norless:verses",
+      ...request,
+      status: 422,
+      verses: []
+    });
+    expect(plain(getVersesAnswer(request, null))).toMatchObject({ status: 500, verses: [] });
   });
 });

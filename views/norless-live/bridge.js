@@ -6,7 +6,8 @@
 // message at once and on every change, and each window gets its language; a reading is
 // projected by bible.com (projectVerses), whose verses come back to the page as
 // "norless:verse". With several Norless tabs open, only the tab focused last projects
-// (never an output window opened from Norless, its opener does).
+// (never an output window opened from Norless, its opener does). The page also asks for the
+// text of its readings, for Norless's own screens ("norless:get-verses" → getVerses).
 
 const NORLESS_ACTIVE_TAB_KEY = "norlessActiveTab"; // chrome.storage.local
 
@@ -144,6 +145,42 @@ chrome.storage.onChanged.addListener((changes, area) => {
 });
 
 // =======================
+// norless:get-verses → norless:verses
+// =======================
+// Whether the bible.com extension reads verses for others (getVerses), told in the hello.
+let readsVerses = false;
+let versesQueue = Promise.resolve();
+
+norlessLiveReady.then(async () => {
+  const help = await sendToBibleWindow(getBibleExtensionId(), "help");
+  readsVerses = !!help?.availableActions?.getVerses;
+  if (readsVerses) {
+    sayNorlessHello();
+  }
+});
+
+// One chapter at a time: bible.com refuses many requests at once.
+function queueVerses(request) {
+  versesQueue = versesQueue.then(async () => {
+    const response = await sendToBibleWindow(getBibleExtensionId(), "getVerses", request);
+    if (response?.status !== 200) {
+      console.debug(`${extensionName} getVerses failed:`, request, response?.error);
+    }
+    window.postMessage(getVersesAnswer(request, response), location.origin);
+  });
+}
+
+window.addEventListener("message", event => {
+  if (event.source !== window || event.origin !== location.origin) {
+    return;
+  }
+  const request = getVersesRequest(event.data);
+  if (request && activeNorlessTab === norlessTabId) {
+    queueVerses(request);
+  }
+});
+
+// =======================
 // norless:hello → norless:live
 // =======================
 window.addEventListener("message", event => {
@@ -192,6 +229,6 @@ norlessLiveReady.then(connectToBibleExtension);
 // The app may still be loading: say hello every second until it answers. The windows'
 // languages are read first, so Norless never shows them Disabled by mistake.
 const sayNorlessHello = () =>
-  norlessLiveReady.then(() => window.postMessage({ type: "norless:hello", windows: getHelloWindows(windowLanguages) }, location.origin));
+  norlessLiveReady.then(() => window.postMessage({ type: "norless:hello", windows: getHelloWindows(windowLanguages), verses: readsVerses }, location.origin));
 const norlessHello = setInterval(sayNorlessHello, 1000);
 sayNorlessHello();
