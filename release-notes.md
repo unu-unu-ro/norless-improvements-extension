@@ -8,6 +8,10 @@ Works together with [Project verses from bible.com](https://chromewebstore.googl
 
 - [x] 📖 **Readings' text for Norless's own screens**: Norless shows a reading verse by verse on its projectors, stage TVs and phones, each in its own language, and asks this extension for the words of the versions it has no licence for (VDC, UBIO...): `norless:get-verses` with `version` (bible.com id) and `reference` (a chapter, eg. `JHN 3`) is answered with `norless:verses` (`status`, `verses: [{ verse, text }]`) by the bible.com extension's `getVerses`, one chapter at a time, nothing projected; the hello says `verses: true` when it can
 
+## 2.9.1 (soon)
+
+- [x] ⚪ **Dots for the song's parts**: instead of `2/4` in a small box, a song shows a dot per part, the live one filled, as Norless's own projector does, so the room sees how far the song is without reading a number
+
 ## 2.9.0 (2026-12-25)
 
 - [x] 🪟 **Norless's output windows no longer project by themselves**: an output or test window opened from Norless leaves the bible.com windows to the page that opened it, so they no longer open twice, and a sermon's slides keep their own look when an output window gets the focus
