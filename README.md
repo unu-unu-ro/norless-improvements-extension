@@ -13,6 +13,7 @@
   - [x] a sermon's slides from PowerPoint are shown as Norless's projector draws them (its page full size, from `screens`), their background video playing on across the slides
   - [x] a planned Bible reading going live is opened and projected by bible.com (`projectVerses` with its USFM reference, eg. `JHN 3:16-18`), only in the windows with a language
   - [x] what bible.com projects (a reading, or verses clicked there) is told to Norless: `norless:verse` with the window, its reference and its verses' text (`null` once cleared)
+  - [x] Norless reads its Bible readings' text for its own screens (`norless:get-verses` → the bible.com extension's `getVerses`): the hello says `verses: true`, the page asks for a chapter in a bible.com version and gets `norless:verses`; nothing is projected
   - [x] with several norless.com tabs open, the tab focused last projects
 - [x] 🔗 toolbar popup → **norless.com** button: focuses the open norless.com tab, or opens one
 - [x] 🖼️ toolbar popup → **slide pages**: live previews of configurable pages (⚙️ Settings → Slides), click one to project it full size, click again to clear

@@ -204,3 +204,29 @@ function getVerseMessage(message) {
     text: shown && typeof text === "string" ? text : null
   };
 }
+
+/**
+ * What Norless asks to read for its own screens ("norless:get-verses"): a chapter of a bible.com
+ * version, as getVerses takes it. null for any other message.
+ * @param {Object} message eg. { type: "norless:get-verses", version: 191, reference: "JHN 3" }
+ * @return {{version: Number, reference: String}|null}
+ */
+function getVersesRequest(message) {
+  const { type, version, reference } = message || {};
+  const valid = type === "norless:get-verses" && Number.isInteger(version) && version > 0 && typeof reference === "string" && reference;
+  return valid ? { version, reference } : null;
+}
+
+/**
+ * The answer for the page: what was asked, getVerses' status and the chapter's verses.
+ * @param {{version: Number, reference: String}} request
+ * @param {Object|null} response getVerses' answer, null when the bible.com extension didn't give one
+ */
+function getVersesAnswer(request, response) {
+  return {
+    type: "norless:verses",
+    ...request,
+    status: response?.status || 500,
+    verses: response?.status === 200 ? response.verses : []
+  };
+}
