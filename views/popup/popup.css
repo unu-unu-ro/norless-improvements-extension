@@ -37,18 +37,46 @@ header {
   flex: 1;
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 9px;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px;
   background: var(--panel);
   color: var(--text);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 8px;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .page-link:hover {
   background: var(--panel-2);
+}
+
+/* Same look as "Open & focus the projection window(s)" in the bible.com extension's popup */
+.focus-windows {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  padding: 0;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.focus-windows:hover {
+  background: var(--panel-2);
+}
+
+.focus-windows .dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
 }
 
 /* Slide pages (live previews): 3 per row, wrapping */

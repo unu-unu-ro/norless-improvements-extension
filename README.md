@@ -2,7 +2,7 @@
 
 ![icon](views/icons/icon-48.png)
 
-✨ This extension projects [Norless](https://norless.com/) in the windows of the [Project verses from bible.com](https://chrome.google.com/webstore/detail/project-verses-from-biblecom/fklnkmnlobkpoiifnbnemdpamheoanpj) extension.
+✨ This extension projects [Norless](https://norless.com/) in the windows of the [Project verses from bible.com](https://chrome.google.com/webstore/detail/project-verses-from-biblecom/fklnkmnlobkpoiifnbnemdpamheoanpj) extension (project `chrome-bible-utilities`, source [github.com/nmatei/chrome-bible-utilities](https://github.com/nmatei/chrome-bible-utilities)).
 
 ## 💠 Features
 
@@ -16,6 +16,7 @@
   - [x] Norless reads its Bible readings' text for its own screens (`norless:get-verses` → the bible.com extension's `getVerses`): the hello says `verses: true`, the page asks for a chapter in a bible.com version and gets `norless:verses`; nothing is projected
   - [x] with several norless.com tabs open, the tab focused last projects
 - [x] 🔗 toolbar popup → **norless.com** button: focuses the open norless.com tab, or opens one
+- [x] 🪟 toolbar popup → **Focus all Norless windows** (top right): brings the screens' windows opened from Norless (eg. projector, stage TV) to the front, then goes back to norless.com
 - [x] 🖼️ toolbar popup → **slide pages**: live previews of configurable pages (⚙️ Settings → Slides), click one to project it full size, click again to clear
 - [x] ⚙️ Settings → **Extension ID**: the production bible.com extension, or a custom id (for development)
 - [x] 📖 [verses-api-demo.js](views/norless-live/verses-api-demo.js): example of the bible.com extension's `getVerses` / `projectVerses` API
@@ -32,6 +33,8 @@ If you want to try to install it as Developer
   - [ ] as zip & Unzip it
   - [x] or `git clone https://github.com/unu-unu-ro/norless-improvements-extension.git`
   - [x] to update use `git pull`
+- [x] To work on both extensions, clone the bible.com one (`chrome-bible-utilities`) **next to** this project, so it's at `../chrome-bible-utilities`
+  - [x] `git clone https://github.com/nmatei/chrome-bible-utilities.git`
 - [x] Open [chrome://extensions/](chrome://extensions/)
   - [x] Activate `Developer mode`
 - [x] **Load unpacked** Extension

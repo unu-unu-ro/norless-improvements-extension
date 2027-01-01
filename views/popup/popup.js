@@ -1,7 +1,6 @@
 // Toolbar popup — norless.com link, slide pages and settings.
-// The language per bible.com window lives in norless-live.js.
-
-const NORLESS_URL = "https://norless.com/";
+// The language per bible.com window lives in norless-live.js, the norless.com tabs in
+// views/norless-live/windows.js.
 
 const WINDOW_LABELS = { 1: "Window 1", 2: "Window 2" };
 
@@ -29,13 +28,17 @@ const ACTIVE_SLIDE_KEY = "activeSlideId";
 // Viewport the preview iframes are laid out at (same 16:9 as the projection), then scaled.
 const SLIDE_VIEWPORT = { width: 1280, height: 720 };
 
-// Latest snapshot: { norlessOpen, settings, slidePages, activeSlideId }
+// Latest snapshot: { norlessOpen, screensOpen, settings, slidePages, activeSlideId }
 let state = {};
 
 // ----- rendering -----
 
 function renderPages() {
   document.querySelector(".page-link .dot").classList.toggle("open", state.norlessOpen);
+
+  const button = document.getElementById("focusWindows");
+  button.title = state.screensOpen ? "Focus all Norless windows" : "No Norless window open";
+  button.querySelector(".dot").classList.toggle("open", state.screensOpen);
 }
 
 // Settings (extension ID) live in chrome.storage.sync, shared across every device — so we
@@ -356,30 +359,44 @@ function showToast(message) {
   setTimeout(() => toast.classList.add("hidden"), 1800);
 }
 
-async function findNorlessTab() {
-  const [tab] = await chrome.tabs.query({ url: `${NORLESS_URL}*` });
-  return tab || null;
-}
-
-async function openOrFocusNorless() {
-  const tab = await findNorlessTab();
-  if (tab) {
-    await chrome.tabs.update(tab.id, { active: true });
-    await chrome.windows.update(tab.windowId, { focused: true });
-  } else {
-    await chrome.tabs.create({ url: NORLESS_URL });
-  }
+async function openNorless() {
+  await openOrFocusNorless();
   window.close();
 }
 
+// Done by the service worker (views/background.js): focusing the first window closes this popup.
+async function focusWindows() {
+  if (!state.screensOpen) {
+    showToast("No Norless window open");
+    return;
+  }
+  try {
+    const res = await chrome.runtime.sendMessage({ action: "focusNorlessWindows" });
+    if (res && res.status === 200) {
+      window.close();
+      return;
+    }
+    console.debug("focusNorlessWindows failed:", res && res.error);
+  } catch (error) {
+    console.debug("focusNorlessWindows failed:", error.message);
+  }
+  showToast("Norless windows could not be focused");
+}
+
 async function refresh() {
-  const [norlessTab, settings, slidePages, { [ACTIVE_SLIDE_KEY]: activeSlideId }] = await Promise.all([
-    findNorlessTab(),
+  const [norlessTabs, settings, slidePages, { [ACTIVE_SLIDE_KEY]: activeSlideId }] = await Promise.all([
+    getNorlessTabs(),
     chrome.storage.sync.get(["bibleExtensionId", "useCustomExtensionId"]),
     getSlidePages(),
     chrome.storage.local.get(ACTIVE_SLIDE_KEY)
   ]);
-  state = { norlessOpen: !!norlessTab, settings, slidePages, activeSlideId };
+  state = {
+    norlessOpen: !!pickControlTab(norlessTabs),
+    screensOpen: norlessTabs.some(({ url }) => isScreenUrl(url)),
+    settings,
+    slidePages,
+    activeSlideId
+  };
   render();
 }
 
@@ -391,9 +408,11 @@ function wireStaticControls() {
     renderActiveSlide();
   });
 
-  document.querySelector(".page-link").addEventListener("click", openOrFocusNorless);
+  document.querySelector(".page-link").addEventListener("click", openNorless);
+  document.getElementById("focusWindows").addEventListener("click", focusWindows);
 
   document.querySelector("#settings .chevron").innerHTML = icons.rightArrow;
+  document.querySelector("#focusWindowsIcon").innerHTML = icons.lightExport;
   document.querySelector("#settingsIcon").innerHTML = icons.lightSettings;
   document.querySelectorAll(".ic.project-icon").forEach(icon => {
     icon.innerHTML = icons.lightLiveChat;
