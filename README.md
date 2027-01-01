@@ -6,12 +6,13 @@
 
 ## 💠 Features
 
-- [x] 🎵 [norless.com](https://norless.com/): what's live (songs, text slides, start / end pages) is projected in the bible.com windows, each window in its own language
-  - [x] toolbar popup → **Project norless.com via bible.com**: a language for `Window 1` and `Window 2` (eg. Romanian and Russian), or `Disabled`; both start `Disabled`, so nothing is projected until a language is picked
-  - [x] Norless shows each window as a projector in its screens menu, with its language and a preview (the hello tells it the windows)
+- [x] 🎵 [norless.com](https://norless.com/): what's live (songs, text slides, start / end pages) is projected in the bible.com windows, each window in its own language, or showing one of Norless's screens
+  - [x] toolbar popup → **Project norless.com via bible.com**: for each of the 5 windows, a language (eg. Romanian), a Norless screen, or `Disabled`; all start `Disabled`, so nothing is projected until something is picked
+  - [x] a **Norless screen** (eg. projector, stage TV) is shown as its own page, full size, following what's live by itself; the list has the screens open now and the ones already picked
+  - [x] Norless shows each window as a projector in its screens menu, with its language and a preview (the hello tells it the windows; at most 4 are listed, and one that shows a Norless screen is listed as off)
   - [x] a page up before / after the service is shown full size (`updateFrame`); a Bible reading leaves the window to bible.com
   - [x] a sermon's slides from PowerPoint are shown as Norless's projector draws them (its page full size, from `screens`), their background video playing on across the slides
-  - [x] a planned Bible reading going live is opened and projected by bible.com (`projectVerses` with its USFM reference, eg. `JHN 3:16-18`), only in the windows with a language
+  - [x] a planned Bible reading going live is opened and projected by bible.com (`projectVerses` with its USFM reference, eg. `JHN 3:16-18`): only in that window when one has a language, in all windows enabled in the bible.com extension when more do
   - [x] what bible.com projects (a reading, or verses clicked there) is told to Norless: `norless:verse` with the window, its reference and its verses' text (`null` once cleared)
   - [x] Norless reads its Bible readings' text for its own screens (`norless:get-verses` → the bible.com extension's `getVerses`): the hello says `verses: true`, the page asks for a chapter in a bible.com version and gets `norless:verses`; nothing is projected
   - [x] with several norless.com tabs open, the tab focused last projects

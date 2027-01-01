@@ -7,6 +7,10 @@ const context = vm.createContext({});
 vm.runInContext(fs.readFileSync(path.join(__dirname, "projection.js"), "utf8"), context);
 const {
   getWindowLanguage,
+  getWindowScreen,
+  getScreenUrl,
+  getScreenMessages,
+  getChangedWindows,
   getWindowMessages,
   getUnknownWindowState,
   getHelloWindows,
@@ -56,17 +60,59 @@ const actions = result => result.messages.map(m => `${m.action}:${m.action === "
 
 describe("getWindowLanguage", () => {
   test("disabled until a language is picked", () => {
-    expect(getWindowLanguage(1, {}, ["ro", "ru"])).toBe("");
-    expect(getWindowLanguage(2, {}, ["ro", "ru"])).toBe("");
-    expect(getWindowLanguage(2, undefined, ["ro", "uk"])).toBe("");
+    expect(getWindowLanguage(1, {})).toBe("");
+    expect(getWindowLanguage(2, {})).toBe("");
+    expect(getWindowLanguage(2, undefined)).toBe("");
   });
   test("the stored choice wins, '' disables", () => {
-    expect(getWindowLanguage(1, { 1: "en" }, ["ro"])).toBe("en");
-    expect(getWindowLanguage(2, { 2: "" }, ["ru"])).toBe("");
+    expect(getWindowLanguage(1, { 1: "en" })).toBe("en");
+    expect(getWindowLanguage(2, { 2: "" })).toBe("");
+  });
+});
+
+describe("Norless screens", () => {
+  const screen = "https://norless.com/s/abc123";
+
+  test("a screen's address, without query and hash; nothing else is one", () => {
+    expect(getScreenUrl(screen)).toBe(screen);
+    expect(getScreenUrl(`${screen}?test#1`)).toBe(screen);
+    for (const url of ["https://norless.com/s/", "https://norless.com/unu-unu", "https://evil.com/s/abc", "https://norless.com.evil.com/s/abc", "ro", "", undefined]) {
+      expect(getScreenUrl(url)).toBe("");
+    }
+  });
+
+  test("a window shows a language or a screen, never both", () => {
+    const stored = { 1: "ro", 5: screen };
+    expect([getWindowLanguage(1, stored), getWindowScreen(1, stored)]).toEqual(["ro", ""]);
+    expect([getWindowLanguage(5, stored), getWindowScreen(5, stored)]).toEqual(["", screen]);
+    expect([getWindowLanguage(3, stored), getWindowScreen(3, stored)]).toEqual(["", ""]);
+    expect(getWindowScreen(1, undefined)).toBe("");
+  });
+
+  test("its page is sent once, again only when the window may show something else", () => {
+    const first = getScreenMessages(screen, getUnknownWindowState());
+    expect(actions(first)).toEqual([`updateFrame:${screen}`]);
+    expect(actions(getScreenMessages(screen, first.shown))).toEqual([]);
+    expect(actions(getScreenMessages(`${screen}4`, first.shown))).toEqual([`updateFrame:${screen}4`]);
+  });
+});
+
+describe("getChangedWindows", () => {
+  test("only the windows that show something else; missing and '' are both disabled", () => {
+    expect([...getChangedWindows({ 1: "ro", 2: "ru" }, { 1: "ro", 2: "en", 3: "", 4: "ro" })]).toEqual([2, 4]);
+    expect([...getChangedWindows(undefined, { 5: "ro" })]).toEqual([5]);
   });
 });
 
 describe("getHelloWindows", () => {
+  test("windows 3 to 5 only up to the last one in use; a Norless screen has no language", () => {
+    expect(JSON.parse(JSON.stringify(getHelloWindows({ 1: "ro", 3: "https://norless.com/s/abc", 4: "ru", 5: "" })))).toEqual([
+      { name: "Window 1", language: "ro" },
+      { name: "Window 2", language: null },
+      { name: "Window 3", language: null },
+      { name: "Window 4", language: "ru" }
+    ]);
+  });
   test("both windows, each with its language, null while Disabled", () => {
     // Plain JSON, since the vm context has its own Array prototype.
     expect(JSON.parse(JSON.stringify(getHelloWindows({ 1: "ro", 2: "" })))).toEqual([
@@ -259,7 +305,9 @@ describe("getVerseMessage", () => {
 
   test("anything else: nothing", () => {
     expect(verse({ index: 1, reference: "x" }, "updateText")).toBeNull();
-    expect(verse({ index: 3, reference: "x" })).toBeNull();
+    expect(verse({ index: 5, reference: "x" }).index).toBe(5);
+    expect(verse({ index: 6, reference: "x" })).toBeNull();
+    expect(verse({ index: 0, reference: "x" })).toBeNull();
     expect(verse(undefined)).toBeNull();
     expect(getVerseMessage(undefined)).toBeNull();
   });

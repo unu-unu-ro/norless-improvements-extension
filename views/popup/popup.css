@@ -329,6 +329,11 @@ h2 {
   font-size: 12px;
 }
 
+.window-rows .hint {
+  margin: 0;
+  font-size: 11px;
+}
+
 .ic {
   display: inline-flex;
   align-items: center;

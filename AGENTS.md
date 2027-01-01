@@ -14,7 +14,7 @@ When updating these rules, edit `AGENTS.md` — never add content to the pointer
 ## Project Overview
 
 A Chrome extension (Manifest V3) that projects [norless.com](https://norless.com/) in the windows of the
-[Project verses from bible.com] extension, each window in its own language, plus a toolbar popup
+[Project verses from bible.com] extension (up to 5), each window in its own language or showing a Norless screen, plus a toolbar popup
 (norless.com link, slide pages, settings). Pure JavaScript and CSS, no frameworks.
 
 The old apps `app.norless.com` / `app-ua.norless.com` are deprecated and no longer supported.
@@ -60,7 +60,7 @@ views/
   └── popup/                  # Toolbar popup
       ├── popup.html / popup.css
       ├── popup.js            # norless.com link, slide pages, settings
-      └── norless-live.js     # Language per bible.com window
+      └── norless-live.js     # Language or Norless screen per bible.com window
 ```
 
 ## Code Style & Patterns
@@ -77,8 +77,8 @@ views/
    - Descriptive names that indicate purpose
 
 3. **Storage**
-   - Settings that roam across devices: `chrome.storage.sync` (eg. `norlessWindowLanguages`, `bibleExtensionId`)
-   - Per-browser state: `chrome.storage.local` (eg. `slidePages`, `activeSlideId`, `norlessActiveTab`)
+   - Settings that roam across devices: `chrome.storage.sync` (eg. `norlessWindowLanguages`: a language or a Norless screen's address per window, `bibleExtensionId`)
+   - Per-browser state: `chrome.storage.local` (eg. `slidePages`, `activeSlideId`, `norlessActiveTab`, `norlessScreenTitles`)
    - Content scripts and the popup share state through `chrome.storage.onChanged`
 
 4. **Pure logic stays testable**

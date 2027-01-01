@@ -3,7 +3,8 @@
 // =======================
 // Says hello to the Norless page, telling it the projection windows and their languages
 // (toolbar popup), again whenever they change; the page answers with a "norless:live"
-// message at once and on every change, and each window gets its language; a reading is
+// message at once and on every change, and each window gets its language, or the page of
+// the Norless screen picked for it, which follows what's live by itself; a reading is
 // projected by bible.com (projectVerses), whose verses come back to the page as
 // "norless:verse". With several Norless tabs open, only the tab focused last projects
 // (never an output window opened from Norless, its opener does). The page also asks for the
@@ -13,7 +14,8 @@ const NORLESS_ACTIVE_TAB_KEY = "norlessActiveTab"; // chrome.storage.local
 
 const norlessTabId = crypto.randomUUID();
 let activeNorlessTab = null;
-let windowLanguages = {};
+// window index → its language or Norless screen (see projection.js)
+let windowSources = {};
 let lastLive = null;
 let seenLanguages = "";
 // window index → what it shows ({ text, frame }, see projection.js)
@@ -25,7 +27,7 @@ let projectQueue = Promise.resolve();
 const norlessLiveReady = Promise.all([
   settingsReady,
   chrome.storage.sync.get(NORLESS_WINDOW_LANGUAGES_KEY).then(stored => {
-    windowLanguages = stored[NORLESS_WINDOW_LANGUAGES_KEY] || {};
+    windowSources = stored[NORLESS_WINDOW_LANGUAGES_KEY] || {};
   }),
   chrome.storage.local.get(NORLESS_ACTIVE_TAB_KEY).then(stored => {
     activeNorlessTab ??= stored[NORLESS_ACTIVE_TAB_KEY] || null;
@@ -53,25 +55,32 @@ async function projectLive(live) {
 
   const extensionId = getBibleExtensionId();
   await Promise.all(
-    [1, 2].map(async index => {
-      const language = getWindowLanguage(index, windowLanguages, languages);
-      if (!language) {
+    BIBLE_WINDOWS.map(async index => {
+      const language = getWindowLanguage(index, windowSources);
+      const screen = getWindowScreen(index, windowSources);
+      if (!language && !screen) {
         return; // disabled: leave the window alone
       }
-      const { shown, messages } = getWindowMessages(live, language, shownByWindow[index] || getUnknownWindowState());
+      const before = shownByWindow[index] || getUnknownWindowState();
+      const { shown, messages } = screen ? getScreenMessages(screen, before) : getWindowMessages(live, language, before);
       shownByWindow[index] = shown;
       for (const { action, payload } of messages) {
         if (action === "updateText") {
           // The text replaces any slide page projected from the toolbar popup → un-press it there.
           chrome.storage.local.remove("activeSlideId");
         }
-        await sendToBibleWindow(extensionId, action, { ...payload, index });
+        const response = await sendToBibleWindow(extensionId, action, { ...payload, index });
+        if (screen && response?.status !== 200) {
+          // eg. the window is disabled in the bible.com extension: try again at the next change
+          console.debug(`${extensionName} window ${index} doesn't show the Norless screen:`, response?.error);
+          delete shownByWindow[index];
+        }
       }
     })
   );
 
   // A reading: bible.com opens and projects its verses (the windows' text is left to it, see above).
-  const indexes = [1, 2].filter(index => getWindowLanguage(index, windowLanguages, languages));
+  const indexes = BIBLE_WINDOWS.filter(index => getWindowLanguage(index, windowSources));
   const { last, payload } = getReadingRequest(live, lastReading, indexes);
   lastReading = last;
   if (payload) {
@@ -90,13 +99,39 @@ function queueProjection(live) {
     .catch(error => console.debug("Norless projection failed:", error));
 }
 
-// The windows may show anything now (another tab projected, another language): send all again.
-function reproject() {
-  shownByWindow = {};
-  lastReading = null;
-  if (lastLive) {
+// These windows may show anything now (eg. another language picked): send theirs again.
+function reprojectWindows(indexes) {
+  indexes.forEach(index => delete shownByWindow[index]);
+  if (lastLive && indexes.length) {
     queueProjection(lastLive);
   }
+}
+
+// Another tab projected: send all again.
+function reproject() {
+  lastReading = null;
+  reprojectWindows(BIBLE_WINDOWS);
+}
+
+// A slide page projected from the toolbar popup is gone: the Norless screens it covered come back.
+function restoreScreens() {
+  reprojectWindows(BIBLE_WINDOWS.filter(index => getWindowScreen(index, windowSources)));
+}
+
+/**
+ * bible.com projected (or cleared) verses in a window that shows a Norless screen, replacing its page.
+ * For a reading live in Norless the screen comes back at once, since it shows the reading itself;
+ * verses picked on bible.com stay until they are cleared or something else goes live.
+ * @return {Boolean} whether the page should hear of it
+ */
+function onVerseOverScreen({ index, reference }) {
+  const isReading = !!lastLive && !lastLive.blank && lastLive.kind === "reading";
+  if (reference && !isReading) {
+    delete shownByWindow[index];
+    return true;
+  }
+  reprojectWindows([index]);
+  return !reference;
 }
 
 // =======================
@@ -137,9 +172,17 @@ chrome.storage.onChanged.addListener((changes, area) => {
       reproject();
     }
   }
+  if (area === "local" && changes.activeSlideId && !changes.activeSlideId.newValue) {
+    restoreScreens();
+  }
   if (area === "sync" && changes[NORLESS_WINDOW_LANGUAGES_KEY]) {
-    windowLanguages = changes[NORLESS_WINDOW_LANGUAGES_KEY].newValue || {};
-    reproject();
+    const before = windowSources;
+    windowSources = changes[NORLESS_WINDOW_LANGUAGES_KEY].newValue || {};
+    const changed = getChangedWindows(before, windowSources);
+    if (changed.some(index => getWindowLanguage(index, windowSources))) {
+      lastReading = null; // a reading that is live is projected in the new window too
+    }
+    reprojectWindows(changed); // only these: a Norless screen sent again would reload
     sayNorlessHello(); // Norless shows the windows' new languages
   }
 });
@@ -212,7 +255,10 @@ function connectToBibleExtension() {
   const connectedAt = Date.now();
   port.onMessage.addListener(message => {
     const verse = getVerseMessage(message);
-    if (verse && activeNorlessTab === norlessTabId) {
+    if (!verse || activeNorlessTab !== norlessTabId) {
+      return;
+    }
+    if (!getWindowScreen(verse.index, windowSources) || onVerseOverScreen(verse)) {
       window.postMessage(verse, location.origin);
     }
   });
@@ -229,6 +275,6 @@ norlessLiveReady.then(connectToBibleExtension);
 // The app may still be loading: say hello every second until it answers. The windows'
 // languages are read first, so Norless never shows them Disabled by mistake.
 const sayNorlessHello = () =>
-  norlessLiveReady.then(() => window.postMessage({ type: "norless:hello", windows: getHelloWindows(windowLanguages), verses: readsVerses }, location.origin));
+  norlessLiveReady.then(() => window.postMessage({ type: "norless:hello", windows: getHelloWindows(windowSources), verses: readsVerses }, location.origin));
 const norlessHello = setInterval(sayNorlessHello, 1000);
 sayNorlessHello();

@@ -2,7 +2,7 @@
 // The language per bible.com window lives in norless-live.js, the norless.com tabs in
 // views/norless-live/windows.js.
 
-const WINDOW_LABELS = { 1: "Window 1", 2: "Window 2" };
+const WINDOW_LABELS = { 1: "Window 1", 2: "Window 2", 3: "Window 3", 4: "Window 4", 5: "Window 5" };
 
 // Fallback for the bible.com projection extension when nothing is stored yet
 // (mirrors defaultBibleExtensionId in views/norless-live/settings.js).
