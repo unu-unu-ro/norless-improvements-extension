@@ -19,6 +19,17 @@ A Chrome extension (Manifest V3) that projects [norless.com](https://norless.com
 
 The old apps `app.norless.com` / `app-ua.norless.com` are deprecated and no longer supported.
 
+## Related Project: chrome-bible-utilities
+
+The [Project verses from bible.com] extension is the project `chrome-bible-utilities`
+([github.com/nmatei/chrome-bible-utilities](https://github.com/nmatei/chrome-bible-utilities)), cloned next to this one:
+`../chrome-bible-utilities`, relative to this repo's root. When a task mentions the bible.com
+extension, read it there (if the folder is missing, use the GitHub link):
+
+- `../chrome-bible-utilities/AGENTS.md` - its rules; follow them when changing that repo
+- `../chrome-bible-utilities/docs/external-api.md` - the messages it accepts from this extension
+- `../chrome-bible-utilities/views/background.js` - how it handles them, and its projection windows
+
 ## Core Architecture
 
 ### Technology Stack
@@ -27,12 +38,14 @@ The old apps `app.norless.com` / `app-ua.norless.com` are deprecated and no long
 - **Vanilla CSS** - No preprocessors or CSS-in-JS
 - **Chrome Extension APIs** - Manifest V3
 - **Content Scripts** - Injected into norless.com (classic scripts sharing one global scope)
-- **No service worker** - the popup and content scripts message the bible.com extension directly
+- **Minimal service worker** (`views/background.js`) - only for what must go on after the popup closes (focusing windows);
+  the popup and content scripts message the bible.com extension directly
 
 ### Project Structure
 
 ```
 views/
+  ├── background.js           # Service worker: focusNorlessWindows
   ├── common/
   │   └── utilities.js        # Shared helpers ($, $$, waitElement, ...) — kept for future use
   ├── icons/                  # Extension icons + icons.js (inline SVGs for the popup)
@@ -40,6 +53,8 @@ views/
   │   ├── settings.js         # bible.com extension id (chrome.storage.sync), getBibleExtensionId()
   │   ├── projection.js       # Pure: "norless:live" message → messages for one window (unit tested)
   │   ├── projection.test.js  # Jest tests for projection.js
+  │   ├── windows.js          # norless.com tabs / screen windows: find, focus (popup + service worker)
+  │   ├── windows.test.js     # Jest tests for windows.js
   │   ├── bridge.js           # norless:hello / norless:live, sends to the bible.com windows
   │   └── verses-api-demo.js  # Example of getVerses / projectVerses (not loaded by the manifest)
   └── popup/                  # Toolbar popup
@@ -121,7 +136,7 @@ Always check `event.source === window` and `event.origin === location.origin`.
 
 ## Testing & Debugging
 
-- `npm test` runs Jest (`projection.test.js`)
+- `npm test` runs Jest (`projection.test.js`, `windows.test.js`)
 - Use `console.info()` for feature actions, `console.debug()` for detailed logs
 - Test in Chrome with developer mode (Load unpacked)
 - Check content script injection in DevTools > Sources
