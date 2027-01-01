@@ -8,6 +8,7 @@
 
 - [x] 🎵 [norless.com](https://norless.com/): what's live (songs, text slides, start / end pages) is projected in the bible.com windows, each window in its own language, or showing one of Norless's screens
   - [x] toolbar popup → **Project norless.com via bible.com**: for each of the 5 windows, a language (eg. Romanian), a Norless screen, or `Disabled`; all start `Disabled`, so nothing is projected until something is picked
+  - [x] each window has its number and color from the bible.com extension, and its name and icon when that extension tells them (`getWindows`)
   - [x] a **Norless screen** (eg. projector, stage TV) is shown as its own page, full size, following what's live by itself; the list has the screens open now and the ones already picked
   - [x] Norless shows each window as a projector in its screens menu, with its language and a preview (the hello tells it the windows; at most 4 are listed, and one that shows a Norless screen is listed as off)
   - [x] a page up before / after the service is shown full size (`updateFrame`); a Bible reading leaves the window to bible.com

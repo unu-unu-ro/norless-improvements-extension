@@ -7,6 +7,7 @@ Works together with [Project verses from bible.com](https://chromewebstore.googl
 ## 2.12.0 (soon)
 
 - [x] 🪟 **Up to 5 bible.com windows**: the popup has a row for each window the bible.com extension can have (enable them in its **Displays** page); what was picked for `Window 1` and `Window 2` stays, the others start `Disabled`
+- [x] 🎨 **Windows easy to tell apart**: each row has the window's number in its color from the bible.com extension, and the name and icon chosen for it there, once that extension tells them (`getWindows`); `Window N` until then
 - [x] 🖥️ **A Norless screen in a bible.com window**: besides a language, a window can show one of Norless's own screens (eg. projector, stage TV), full size and following what's live by itself; open the screen from Norless once to find it in the list, its window can be closed after that
   - a reading live in Norless stays in the screen; verses picked on bible.com cover it until they are cleared or something else goes live
   - while two or more windows have a language, a reading is projected in all windows enabled in the bible.com extension, also in the ones `Disabled` here

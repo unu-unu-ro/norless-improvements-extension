@@ -51,6 +51,19 @@ function getTextToProject({ progress = "", key, title, refrain, paragraphs, next
 // The projection windows the bible.com extension can have.
 const BIBLE_WINDOWS = [1, 2, 3, 4, 5];
 
+/**
+ * The name and icon of each bible.com window, from the bible.com extension's getWindows.
+ * @param {Object|null} response { status: 200, windows: [{ index, name, icon }] }
+ * @return {Object} { [index]: { name, icon } }, empty when it doesn't tell them (eg. an older version)
+ */
+function getWindowDetails(response) {
+  const windows = response?.status === 200 && Array.isArray(response.windows) ? response.windows : [];
+  const text = value => (typeof value === "string" ? value.trim() : "");
+  return Object.fromEntries(
+    windows.filter(win => BIBLE_WINDOWS.includes(win?.index)).map(({ index, name, icon }) => [index, { name: text(name), icon: text(icon) }])
+  );
+}
+
 // chrome.storage.sync: { 1: "ro", 2: "https://norless.com/s/..." } — what each window shows: a language,
 // or a Norless screen (its page); missing or "" = disabled.
 const NORLESS_WINDOW_LANGUAGES_KEY = "norlessWindowLanguages";

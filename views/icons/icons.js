@@ -98,3 +98,32 @@ const icons = {
     </g>
   </svg>`
 };
+
+// The kinds of a bible.com projection window, by the icon chosen for it
+// (same as windowTypes in the bible.com extension's views/icons/icons.js).
+const windowTypes = {
+  projector: {
+    label: "Projector",
+    icon: `<svg width="24px" height="24px" viewBox="0 0 24 24" id="projector" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="10" rx="2"/><circle cx="15" cy="12" r="3" stroke="#2ca9bc"/><path d="M6,11H8M6,17V19M18,17V19"/></svg>`
+  },
+  tv: {
+    label: "TV",
+    icon: `<svg width="24px" height="24px" viewBox="0 0 24 24" id="tv" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8,21H16M12,17V21" stroke="#2ca9bc"/></svg>`
+  },
+  laptop: {
+    label: "Laptop",
+    icon: `<svg width="24px" height="24px" viewBox="0 0 24 24" id="laptop" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="11" rx="1"/><path d="M2,20H22" stroke="#2ca9bc"/></svg>`
+  },
+  tablet: {
+    label: "Tablet",
+    icon: `<svg width="24px" height="24px" viewBox="0 0 24 24" id="tablet" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11,18H13" stroke="#2ca9bc"/></svg>`
+  },
+  "tablet-landscape": {
+    label: "Tablet (landscape)",
+    icon: `<svg width="24px" height="24px" viewBox="0 0 24 24" id="tablet-landscape" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M18,11V13" stroke="#2ca9bc"/></svg>`
+  },
+  stream: {
+    label: "Live stream",
+    icon: `<svg width="24px" height="24px" viewBox="0 0 24 24" id="stream" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15,11L22,7V17L15,13" stroke="#2ca9bc"/></svg>`
+  }
+};

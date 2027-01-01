@@ -45,6 +45,51 @@ async function removeScreen(index) {
   }
 }
 
+// The window's number in its color, as the bible.com extension shows it, and its name.
+function buildWindowLabel(index) {
+  const label = document.createElement("span");
+  label.className = "label";
+  label.dataset.index = index;
+
+  const number = document.createElement("b");
+  number.className = "window-number";
+  number.textContent = index;
+  number.style.background = WINDOW_COLORS[index];
+
+  const icon = document.createElement("span");
+  icon.className = "ic window-type";
+  icon.appendChild(number);
+
+  const name = document.createElement("span");
+  name.className = "window-name";
+  name.textContent = WINDOW_LABELS[index];
+
+  label.append(icon, name);
+  return label;
+}
+
+// The name and icon chosen for each window in the bible.com extension, once it answers;
+// "Window N" and the number alone until then, or when it can't tell them.
+async function showWindowDetails() {
+  await popupReady;
+  let response = null;
+  try {
+    response = await chrome.runtime.sendMessage(getBibleExtensionId(), { action: "getWindows" });
+  } catch (error) {
+    console.debug("getWindows failed:", error.message);
+  }
+  Object.entries(getWindowDetails(response)).forEach(([index, { name, icon }]) => {
+    const label = document.querySelector(`#norlessLiveRows .label[data-index="${index}"]`);
+    if (name) {
+      label.querySelector(".window-name").textContent = name;
+      label.title = `${WINDOW_LABELS[index]}: ${name}`;
+    }
+    if (Object.hasOwn(windowTypes, icon)) {
+      label.querySelector(".window-type").insertAdjacentHTML("afterbegin", windowTypes[icon].icon);
+    }
+  });
+}
+
 function buildOption({ value, text }, current) {
   const option = document.createElement("option");
   option.value = value;
@@ -76,10 +121,7 @@ async function renderNorlessLive() {
     const row = document.createElement("label");
     row.className = "window-row";
 
-    const label = document.createElement("span");
-    label.className = "label";
-    label.textContent = WINDOW_LABELS[index];
-    row.appendChild(label);
+    row.appendChild(buildWindowLabel(index));
 
     const select = document.createElement("select");
     select.appendChild(buildOption({ value: "", text: "Disabled" }, current));
@@ -112,4 +154,4 @@ async function renderNorlessLive() {
   }
 }
 
-renderNorlessLive();
+renderNorlessLive().then(showWindowDetails);

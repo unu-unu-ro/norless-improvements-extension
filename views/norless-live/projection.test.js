@@ -11,6 +11,7 @@ const {
   getScreenUrl,
   getScreenMessages,
   getChangedWindows,
+  getWindowDetails,
   getWindowMessages,
   getUnknownWindowState,
   getHelloWindows,
@@ -101,6 +102,21 @@ describe("getChangedWindows", () => {
   test("only the windows that show something else; missing and '' are both disabled", () => {
     expect([...getChangedWindows({ 1: "ro", 2: "ru" }, { 1: "ro", 2: "en", 3: "", 4: "ro" })]).toEqual([2, 4]);
     expect([...getChangedWindows(undefined, { 5: "ro" })]).toEqual([5]);
+  });
+});
+
+describe("getWindowDetails", () => {
+  const details = response => JSON.parse(JSON.stringify(getWindowDetails(response)));
+
+  test("each window's name and icon, by index", () => {
+    const windows = [{ index: 1, name: "Sala", icon: "projector", enabled: true, open: false }, { index: 4, name: " Live ", icon: "stream" }];
+    expect(details({ status: 200, windows })).toEqual({ 1: { name: "Sala", icon: "projector" }, 4: { name: "Live", icon: "stream" } });
+  });
+
+  test("nothing from a version that doesn't tell them, nor from what isn't a window", () => {
+    expect(details(null)).toEqual({});
+    expect(details({ status: 403, error: "Action not allowed" })).toEqual({});
+    expect(details({ status: 200, windows: [null, { index: 9, name: "x" }, { index: 2, name: 5 }] })).toEqual({ 2: { name: "", icon: "" } });
   });
 });
 
