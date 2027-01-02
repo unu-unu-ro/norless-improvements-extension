@@ -314,8 +314,56 @@ h2 {
 
 .window-row .label {
   flex: none;
-  width: 70px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 136px;
   color: var(--muted);
+}
+
+.window-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Disabled in the bible.com extension */
+.window-off {
+  flex: none;
+  margin-left: auto;
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 10px;
+}
+
+/* The window's icon with its number, as in the bible.com extension; the number alone without an icon */
+.window-type {
+  position: relative;
+  flex: none;
+  width: 30px;
+  height: 24px;
+}
+
+.window-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 11px;
+}
+
+.window-type svg + .window-number {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 13px;
+  height: 13px;
+  font-size: 9px;
 }
 
 .window-row select {
@@ -327,6 +375,11 @@ h2 {
   border: 1px solid var(--border);
   border-radius: 5px;
   font-size: 12px;
+}
+
+.window-rows .hint {
+  margin: 0;
+  font-size: 11px;
 }
 
 .ic {

@@ -4,6 +4,16 @@ for [Chrome extension for Norless improvements](README.md) by [@Matei Nicolae](h
 
 Works together with [Project verses from bible.com](https://chromewebstore.google.com/detail/project-verses-from-bible/fklnkmnlobkpoiifnbnemdpamheoanpj) extension.
 
+## 2.12.0 (soon)
+
+- [x] 🪟 **Up to 5 bible.com windows**: the popup has a row for each window the bible.com extension can have (enable them in its **Displays** page); what was picked for `Window 1` and `Window 2` stays, the others start `Disabled`
+- [x] 🎨 **Windows easy to tell apart**: each row has the window's number in its color from the bible.com extension, and with [Project verses from bible.com](https://chromewebstore.google.com/detail/project-verses-from-bible/fklnkmnlobkpoiifnbnemdpamheoanpj) 2.27.0 also the name and icon chosen for it there; only the windows defined there are listed, `off` marks the disabled ones. With an older version: `Window 1` to `Window 5`
+- [x] 🖥️ **A Norless screen in a bible.com window**: besides a language, a window can show one of Norless's own screens (eg. projector, stage TV), full size and following what's live by itself; open the screen from Norless once to find it in the list, its window can be closed after that
+  - a reading live in Norless stays in the screen; verses picked on bible.com cover it until they are cleared or something else goes live
+  - while verses are up, or Norless is blank or has nothing live, the windows keep the bible.com background: Norless's screens don't take them over
+  - a reading is projected only in the windows with a language; with a bible.com extension older than 2.27.0, when two or more have one, in all its enabled windows
+  - with 2.27.0 a screen no longer reloads when it's sent again, and comes back at the next change in Norless if its window was closed
+
 ## 2.11.0 (soon)
 
 - [x] 🪟 **Focus all Norless windows**: a new button at the top right of the popup brings the screens' windows opened from Norless (eg. projector, stage TV) to the front, minimized ones too, then goes back to norless.com; its dot is green while one is open, gray otherwise

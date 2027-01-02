@@ -48,22 +48,68 @@ function getTextToProject({ progress = "", key, title, refrain, paragraphs, next
   `;
 }
 
-// chrome.storage.sync: { 1: "ro", 2: "ru" } — the language each window shows; missing or "" = disabled.
+// The projection windows the bible.com extension can have.
+const BIBLE_WINDOWS = [1, 2, 3, 4, 5];
+
+/**
+ * The windows defined in the bible.com extension, from its getWindows action (2.27.0).
+ * @param {Object|null} response { status: 200, windows: [{ index, name, icon, enabled }] }
+ * @return {Object|null} { [index]: { name, icon, enabled } }, null when it can't tell them (an older version)
+ */
+function getWindowDetails(response) {
+  if (response?.status !== 200 || !Array.isArray(response.windows)) {
+    return null;
+  }
+  const text = value => (typeof value === "string" ? value.trim() : "");
+  return Object.fromEntries(
+    response.windows
+      .filter(win => BIBLE_WINDOWS.includes(win?.index))
+      .map(({ index, name, icon, enabled }) => [index, { name: text(name), icon: text(icon), enabled: enabled !== false }])
+  );
+}
+
+// The windows to choose for: the defined ones and those with a choice already; all of them when unknown.
+function getListedWindows(details, stored) {
+  return BIBLE_WINDOWS.filter(index => !details || details[index] || (stored && stored[index]));
+}
+
+// chrome.storage.sync: { 1: "ro", 2: "https://norless.com/s/..." } — what each window shows: a language,
+// or a Norless screen (its page); missing or "" = disabled.
 const NORLESS_WINDOW_LANGUAGES_KEY = "norlessWindowLanguages";
 // chrome.storage.local: the languages of the last message, offered in the popup.
 const NORLESS_SEEN_LANGUAGES_KEY = "norlessSeenLanguages";
 
+// The address of a Norless screen (projector, stage TV...), without query and hash; "" for any other url.
+function getScreenUrl(url) {
+  const match = typeof url === "string" && url.match(/^https:\/\/norless\.com\/s\/[^/?#]+/);
+  return match ? match[0] : "";
+}
+
+// The Norless screen a window shows, "" when it shows a language or is disabled.
+function getWindowScreen(index, stored) {
+  return getScreenUrl(stored && stored[index]);
+}
+
 // The language a window shows: the one picked in the popup, "" (disabled) until then, so
 // a browser that never picked one (eg. planning at home) never opens the bible.com windows.
-function getWindowLanguage(index, stored, languages) {
+// "" for a Norless screen too: its address is never taken for a language.
+function getWindowLanguage(index, stored) {
   const chosen = stored && stored[index];
-  return typeof chosen === "string" ? chosen : "";
+  return typeof chosen === "string" && !chosen.includes("/") ? chosen : "";
+}
+
+// The windows that show something else after a change in the popup.
+function getChangedWindows(before, after) {
+  return BIBLE_WINDOWS.filter(index => ((before && before[index]) || "") !== ((after && after[index]) || ""));
 }
 
 // The bible.com windows as the hello tells them to Norless, which shows each as a projector
-// with its language (null: Disabled). Norless manual: "Messages for extensions".
+// with its language (null: Disabled, or a Norless screen, which the hello can't tell yet).
+// Windows 3 to 5 only up to the last one in use, so Norless doesn't list the others as off.
+// Norless manual: "Messages for extensions".
 function getHelloWindows(stored) {
-  return [1, 2].map(index => ({
+  const last = Math.max(2, ...BIBLE_WINDOWS.filter(index => stored && stored[index]));
+  return BIBLE_WINDOWS.slice(0, last).map(index => ({
     name: `Window ${index}`,
     language: getWindowLanguage(index, stored) || null
   }));
@@ -165,14 +211,33 @@ function getWindowMessages(live, language, shown) {
   };
 }
 
+// Whether Norless has something on its screens: not blank, and something live.
+function isShowing(live) {
+  return !!live && !live.blank && !!live.kind;
+}
+
+/**
+ * The messages for a window that shows a Norless screen: its page, once. It follows what's live
+ * (and blanks) by itself, and sending it again reloads it in a bible.com extension before 2.27.0.
+ * @param {String} url the screen's address
+ * @param {{text: String|null, frame: String|null}} shown what the window shows (null = unknown)
+ */
+function getScreenMessages(url, shown) {
+  return {
+    shown: { text: null, frame: url },
+    messages: shown.frame === url ? [] : [{ action: "updateFrame", payload: { url } }]
+  };
+}
+
 /**
  * The projectVerses request for a reading that goes live: bible.com opens and projects it in the
- * windows that have a language (all of them when both do). Nothing when it's the reading projected
+ * windows that have a language. For more than one it sends `indexes`, which the bible.com extension knows
+ * from 2.27.0; an older one ignores it and projects in all enabled windows. Nothing when it's the reading projected
  * last; anything else going live (or blank) resets it, so the same reading projects again.
  * @param {Object} live a "norless:live" message, with reading: { usfm: "JHN 3:16-18" } | null
  * @param {String|null} last the reading projected last
  * @param {Number[]} indexes the windows with a language, eg. [1, 2]
- * @return {{last: String|null, payload: {reference: String, index?: Number}|null}}
+ * @return {{last: String|null, payload: {reference: String, index?: Number, indexes?: Number[]}|null}}
  */
 function getReadingRequest(live, last, indexes) {
   const usfm = !live.blank && live.kind === "reading" && typeof live.reading?.usfm === "string" ? live.reading.usfm : null;
@@ -181,7 +246,7 @@ function getReadingRequest(live, last, indexes) {
   }
   return {
     last: usfm,
-    payload: indexes.length === 1 ? { reference: usfm, index: indexes[0] } : { reference: usfm }
+    payload: indexes.length === 1 ? { reference: usfm, index: indexes[0] } : { reference: usfm, indexes }
   };
 }
 
@@ -193,7 +258,7 @@ function getReadingRequest(live, last, indexes) {
  */
 function getVerseMessage(message) {
   const { index, reference, text } = (message?.action === "verse" && message.payload) || {};
-  if (index !== 1 && index !== 2) {
+  if (!BIBLE_WINDOWS.includes(index)) {
     return null;
   }
   const shown = typeof reference === "string" ? reference : null;

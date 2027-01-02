@@ -2,7 +2,11 @@
 // The language per bible.com window lives in norless-live.js, the norless.com tabs in
 // views/norless-live/windows.js.
 
-const WINDOW_LABELS = { 1: "Window 1", 2: "Window 2" };
+const WINDOW_LABELS = { 1: "Window 1", 2: "Window 2", 3: "Window 3", 4: "Window 4", 5: "Window 5" };
+
+// Same as WINDOW_COLORS in the bible.com extension (views/common/display-settings.js):
+// the number on each projection window's icon.
+const WINDOW_COLORS = { 1: "#1565c0", 2: "#c2410c", 3: "#2e7d32", 4: "#7b1fa2", 5: "#ad1457" };
 
 // Fallback for the bible.com projection extension when nothing is stored yet
 // (mirrors defaultBibleExtensionId in views/norless-live/settings.js).
@@ -420,4 +424,4 @@ function wireStaticControls() {
 }
 
 wireStaticControls();
-refresh();
+const popupReady = refresh(); // the settings are read (getBibleExtensionId)
