@@ -328,6 +328,16 @@ h2 {
   white-space: nowrap;
 }
 
+/* Disabled in the bible.com extension */
+.window-off {
+  flex: none;
+  margin-left: auto;
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 10px;
+}
+
 /* The window's icon with its number, as in the bible.com extension; the number alone without an icon */
 .window-type {
   position: relative;

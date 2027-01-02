@@ -10,8 +10,10 @@ const {
   getWindowScreen,
   getScreenUrl,
   getScreenMessages,
+  isShowing,
   getChangedWindows,
   getWindowDetails,
+  getListedWindows,
   getWindowMessages,
   getUnknownWindowState,
   getHelloWindows,
@@ -98,6 +100,13 @@ describe("Norless screens", () => {
   });
 });
 
+describe("isShowing", () => {
+  test("something live and not blank", () => {
+    expect([chorus, page, reading].map(isShowing)).toEqual([true, true, true]);
+    expect([{ ...chorus, blank: true }, { ...chorus, kind: null }, null].map(isShowing)).toEqual([false, false, false]);
+  });
+});
+
 describe("getChangedWindows", () => {
   test("only the windows that show something else; missing and '' are both disabled", () => {
     expect([...getChangedWindows({ 1: "ro", 2: "ru" }, { 1: "ro", 2: "en", 3: "", 4: "ro" })]).toEqual([2, 4]);
@@ -109,14 +118,19 @@ describe("getWindowDetails", () => {
   const details = response => JSON.parse(JSON.stringify(getWindowDetails(response)));
 
   test("each window's name and icon, by index", () => {
-    const windows = [{ index: 1, name: "Sala", icon: "projector", enabled: true, open: false }, { index: 4, name: " Live ", icon: "stream" }];
-    expect(details({ status: 200, windows })).toEqual({ 1: { name: "Sala", icon: "projector" }, 4: { name: "Live", icon: "stream" } });
+    const windows = [{ index: 1, name: "Sala", icon: "projector", enabled: false, open: false }, { index: 4, name: " Live ", icon: "stream" }];
+    expect(details({ status: 200, windows })).toEqual({ 1: { name: "Sala", icon: "projector", enabled: false }, 4: { name: "Live", icon: "stream", enabled: true } });
   });
 
   test("nothing from a version that doesn't tell them, nor from what isn't a window", () => {
-    expect(details(null)).toEqual({});
-    expect(details({ status: 403, error: "Action not allowed" })).toEqual({});
-    expect(details({ status: 200, windows: [null, { index: 9, name: "x" }, { index: 2, name: 5 }] })).toEqual({ 2: { name: "", icon: "" } });
+    expect(details(null)).toBeNull();
+    expect(details({ status: 403, error: "Action not allowed" })).toBeNull();
+    expect(details({ status: 200, windows: [null, { index: 9, name: "x" }, { index: 2, name: 5 }] })).toEqual({ 2: { name: "", icon: "", enabled: true } });
+  });
+
+  test("the popup lists the defined windows and those already in use, all of them when they aren't known", () => {
+    expect([...getListedWindows({ 1: {}, 2: {}, 4: {} }, { 1: "ro", 5: "ru", 3: "" })]).toEqual([1, 2, 4, 5]);
+    expect([...getListedWindows(null, undefined)]).toEqual([1, 2, 3, 4, 5]);
   });
 });
 
@@ -261,8 +275,8 @@ describe("getReadingRequest", () => {
   // Plain JSON, since the vm context has its own Object prototype.
   const request = (...args) => JSON.parse(JSON.stringify(getReadingRequest(...args)));
 
-  test("a reading going live: projectVerses with its USFM reference, in both windows", () => {
-    expect(request(planned, null, [1, 2])).toEqual({ last: "JHN 3:16-18", payload: { reference: "JHN 3:16-18" } });
+  test("a reading going live: projectVerses with its USFM reference, only in the windows with a language", () => {
+    expect(request(planned, null, [1, 3])).toEqual({ last: "JHN 3:16-18", payload: { reference: "JHN 3:16-18", indexes: [1, 3] } });
   });
 
   test("only one window with a language: only that window", () => {
@@ -275,14 +289,14 @@ describe("getReadingRequest", () => {
 
   test("the reading projected last isn't projected again; another one is", () => {
     expect(request(planned, "JHN 3:16-18", [1, 2]).payload).toBeNull();
-    expect(request({ ...planned, reading: { usfm: "PSA 23:1-3" } }, "JHN 3:16-18", [1, 2]).payload).toEqual({ reference: "PSA 23:1-3" });
+    expect(request({ ...planned, reading: { usfm: "PSA 23:1-3" } }, "JHN 3:16-18", [1, 2]).payload).toEqual({ reference: "PSA 23:1-3", indexes: [1, 2] });
   });
 
   test("anything else going live resets the last reading, so the same reading projects again", () => {
     for (const live of [chorus, page, { ...planned, blank: true }, { ...chorus, kind: null, languages: {} }]) {
       expect(request(live, "JHN 3:16-18", [1, 2])).toEqual({ last: null, payload: null });
     }
-    expect(request(planned, null, [1, 2]).payload).toEqual({ reference: "JHN 3:16-18" });
+    expect(request(planned, null, [1, 2]).payload).toEqual({ reference: "JHN 3:16-18", indexes: [1, 2] });
   });
 
   test("a reading without a USFM reference: nothing", () => {

@@ -45,49 +45,50 @@ async function removeScreen(index) {
   }
 }
 
-// The window's number in its color, as the bible.com extension shows it, and its name.
-function buildWindowLabel(index) {
+// The bible.com extension's windows, null when it can't tell them (an older version, or not installed).
+// The popup doesn't wait for it more than a moment.
+async function readWindowDetails() {
+  await popupReady;
+  try {
+    const answer = chrome.runtime.sendMessage(getBibleExtensionId(), { action: "getWindows" });
+    return getWindowDetails(await Promise.race([answer, new Promise(resolve => setTimeout(resolve, 800))]));
+  } catch (error) {
+    console.debug("getWindows failed:", error.message);
+    return null;
+  }
+}
+
+// The window's number in its color, as the bible.com extension shows it, with the name and icon
+// chosen there when they are known, else "Window N" and the number alone.
+function buildWindowLabel(index, { name, icon, enabled = true } = {}) {
   const label = document.createElement("span");
   label.className = "label";
-  label.dataset.index = index;
 
+  const type = document.createElement("span");
+  type.className = "ic window-type";
+  if (Object.hasOwn(windowTypes, icon || "")) {
+    type.innerHTML = windowTypes[icon].icon;
+  }
   const number = document.createElement("b");
   number.className = "window-number";
   number.textContent = index;
   number.style.background = WINDOW_COLORS[index];
+  type.appendChild(number);
 
-  const icon = document.createElement("span");
-  icon.className = "ic window-type";
-  icon.appendChild(number);
+  const text = document.createElement("span");
+  text.className = "window-name";
+  text.textContent = name || WINDOW_LABELS[index];
+  label.title = text.textContent;
+  label.append(type, text);
 
-  const name = document.createElement("span");
-  name.className = "window-name";
-  name.textContent = WINDOW_LABELS[index];
-
-  label.append(icon, name);
-  return label;
-}
-
-// The name and icon chosen for each window in the bible.com extension, once it answers;
-// "Window N" and the number alone until then, or when it can't tell them.
-async function showWindowDetails() {
-  await popupReady;
-  let response = null;
-  try {
-    response = await chrome.runtime.sendMessage(getBibleExtensionId(), { action: "getWindows" });
-  } catch (error) {
-    console.debug("getWindows failed:", error.message);
+  if (!enabled) {
+    const off = document.createElement("span");
+    off.className = "window-off";
+    off.textContent = "off";
+    label.appendChild(off);
+    label.title += " — disabled in the bible.com extension";
   }
-  Object.entries(getWindowDetails(response)).forEach(([index, { name, icon }]) => {
-    const label = document.querySelector(`#norlessLiveRows .label[data-index="${index}"]`);
-    if (name) {
-      label.querySelector(".window-name").textContent = name;
-      label.title = `${WINDOW_LABELS[index]}: ${name}`;
-    }
-    if (Object.hasOwn(windowTypes, icon)) {
-      label.querySelector(".window-type").insertAdjacentHTML("afterbegin", windowTypes[icon].icon);
-    }
-  });
+  return label;
 }
 
 function buildOption({ value, text }, current) {
@@ -110,18 +111,18 @@ async function renderNorlessLive() {
     chrome.storage.sync.get(NORLESS_WINDOW_LANGUAGES_KEY),
     chrome.storage.local.get(NORLESS_SEEN_LANGUAGES_KEY)
   ]);
-  const screens = await getNorlessScreens(stored);
+  const [screens, details] = await Promise.all([getNorlessScreens(stored), readWindowDetails()]);
 
   const container = document.getElementById("norlessLiveRows");
   container.innerHTML = "";
-  BIBLE_WINDOWS.forEach(index => {
+  getListedWindows(details, stored).forEach(index => {
     const language = getWindowLanguage(index, stored);
     const current = language || getWindowScreen(index, stored);
 
     const row = document.createElement("label");
     row.className = "window-row";
 
-    row.appendChild(buildWindowLabel(index));
+    row.appendChild(buildWindowLabel(index, details?.[index]));
 
     const select = document.createElement("select");
     select.appendChild(buildOption({ value: "", text: "Disabled" }, current));
@@ -154,4 +155,4 @@ async function renderNorlessLive() {
   }
 }
 
-renderNorlessLive().then(showWindowDetails);
+renderNorlessLive();

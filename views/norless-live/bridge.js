@@ -20,8 +20,17 @@ let lastLive = null;
 let seenLanguages = "";
 // window index → what it shows ({ text, frame }, see projection.js)
 let shownByWindow = {};
+// the windows whose Norless screen was taken down by bible.com (verses, or ESC): see uncoverScreens
+const coveredScreens = new Set();
+// the windows with verses from bible.com
+const versesUp = new Set();
+let versesTimer;
+// the windows whose Norless screen was just picked in the popup: shown even while Norless shows nothing
+const pickedScreens = new Set();
 // the reading bible.com projected last (projectVerses), null after anything else went live
 let lastReading = null;
+// whether the bible.com extension keeps a page already shown when it's sent again (2.27.0), told by its help
+let keepsSameFrame = false;
 let projectQueue = Promise.resolve();
 
 const norlessLiveReady = Promise.all([
@@ -61,12 +70,16 @@ async function projectLive(live) {
       if (!language && !screen) {
         return; // disabled: leave the window alone
       }
+      if (screen && (coveredScreens.has(index) || (!isShowing(live) && !pickedScreens.has(index)))) {
+        return; // bible.com's for now
+      }
+      pickedScreens.delete(index);
       const before = shownByWindow[index] || getUnknownWindowState();
       const { shown, messages } = screen ? getScreenMessages(screen, before) : getWindowMessages(live, language, before);
       shownByWindow[index] = shown;
       for (const { action, payload } of messages) {
-        if (action === "updateText") {
-          // The text replaces any slide page projected from the toolbar popup → un-press it there.
+        if (action === "updateText" || (screen && keepsSameFrame)) {
+          // It replaces any slide page projected from the toolbar popup → un-press it there.
           chrome.storage.local.remove("activeSlideId");
         }
         const response = await sendToBibleWindow(extensionId, action, { ...payload, index });
@@ -99,9 +112,16 @@ function queueProjection(live) {
     .catch(error => console.debug("Norless projection failed:", error));
 }
 
+function forgetWindows(indexes) {
+  indexes.forEach(index => {
+    delete shownByWindow[index];
+    coveredScreens.delete(index);
+  });
+}
+
 // These windows may show anything now (eg. another language picked): send theirs again.
 function reprojectWindows(indexes) {
-  indexes.forEach(index => delete shownByWindow[index]);
+  forgetWindows(indexes);
   if (lastLive && indexes.length) {
     queueProjection(lastLive);
   }
@@ -115,23 +135,41 @@ function reproject() {
 
 // A slide page projected from the toolbar popup is gone: the Norless screens it covered come back.
 function restoreScreens() {
-  reprojectWindows(BIBLE_WINDOWS.filter(index => getWindowScreen(index, windowSources)));
+  BIBLE_WINDOWS.filter(index => getWindowScreen(index, windowSources)).forEach(index => coveredScreens.add(index));
+  uncoverScreens();
 }
 
 /**
- * bible.com projected (or cleared) verses in a window that shows a Norless screen, replacing its page.
- * For a reading live in Norless the screen comes back at once, since it shows the reading itself;
- * verses picked on bible.com stay until they are cleared or something else goes live.
- * @return {Boolean} whether the page should hear of it
+ * bible.com projected (or cleared) verses, which takes down the page of a Norless screen in that window.
+ * It sends a message per window, one after another: what to do with the screens is decided after the last one.
+ * @return {Boolean} whether the page should hear of it: not of a reading's verses over a screen, which shows them itself
  */
-function onVerseOverScreen({ index, reference }) {
-  const isReading = !!lastLive && !lastLive.blank && lastLive.kind === "reading";
-  if (reference && !isReading) {
-    delete shownByWindow[index];
+function onBibleVerse({ index, reference }) {
+  if (reference) {
+    versesUp.add(index);
+  } else {
+    versesUp.delete(index);
+  }
+  if (!getWindowScreen(index, windowSources)) {
     return true;
   }
-  reprojectWindows([index]);
-  return !reference;
+  coveredScreens.add(index);
+  clearTimeout(versesTimer);
+  versesTimer = setTimeout(uncoverScreens, 100);
+  return !reference || !isReadingLive();
+}
+
+function isReadingLive() {
+  return isShowing(lastLive) && lastLive.kind === "reading";
+}
+
+// The screens come back once no window has verses, if Norless has something to show; else the windows
+// stay bible.com's, with their background, since a page put back loads again (it blinks).
+// For a reading live in Norless they come back at once: they show the reading themselves.
+function uncoverScreens() {
+  if (isReadingLive() || (!versesUp.size && isShowing(lastLive))) {
+    reprojectWindows([...coveredScreens]);
+  }
 }
 
 // =======================
@@ -182,6 +220,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
     if (changed.some(index => getWindowLanguage(index, windowSources))) {
       lastReading = null; // a reading that is live is projected in the new window too
     }
+    changed.filter(index => getWindowScreen(index, windowSources)).forEach(index => pickedScreens.add(index));
     reprojectWindows(changed); // only these: a Norless screen sent again would reload
     sayNorlessHello(); // Norless shows the windows' new languages
   }
@@ -191,16 +230,22 @@ chrome.storage.onChanged.addListener((changes, area) => {
 // norless:get-verses → norless:verses
 // =======================
 // Whether the bible.com extension reads verses for others (getVerses), told in the hello.
+// Asked at each connection, since the extension may have been updated meanwhile.
 let readsVerses = false;
 let versesQueue = Promise.resolve();
 
-norlessLiveReady.then(async () => {
+async function readBibleActions() {
   const help = await sendToBibleWindow(getBibleExtensionId(), "help");
-  readsVerses = !!help?.availableActions?.getVerses;
-  if (readsVerses) {
+  if (!help?.availableActions) {
+    return;
+  }
+  const { getVerses, getWindows } = help.availableActions;
+  keepsSameFrame = !!getWindows; // both came in the same version
+  if (readsVerses !== !!getVerses) {
+    readsVerses = !!getVerses;
     sayNorlessHello();
   }
-});
+}
 
 // One chapter at a time: bible.com refuses many requests at once.
 function queueVerses(request) {
@@ -231,6 +276,12 @@ window.addEventListener("message", event => {
     return;
   }
   clearInterval(norlessHello);
+  // Something else went live (not the answer to another hello, nor a blank): the screens covered come back.
+  // All their pages are sent again when one already shown isn't reloaded, in case a window was closed.
+  if (isShowing(event.data) && JSON.stringify(event.data) !== JSON.stringify(lastLive)) {
+    versesUp.clear();
+    forgetWindows(BIBLE_WINDOWS.filter(index => coveredScreens.has(index) || (keepsSameFrame && getWindowScreen(index, windowSources))));
+  }
   lastLive = event.data;
   queueProjection(lastLive);
 });
@@ -253,12 +304,13 @@ function connectToBibleExtension() {
     return;
   }
   const connectedAt = Date.now();
+  readBibleActions();
   port.onMessage.addListener(message => {
     const verse = getVerseMessage(message);
     if (!verse || activeNorlessTab !== norlessTabId) {
       return;
     }
-    if (!getWindowScreen(verse.index, windowSources) || onVerseOverScreen(verse)) {
+    if (onBibleVerse(verse)) {
       window.postMessage(verse, location.origin);
     }
   });

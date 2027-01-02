@@ -52,16 +52,25 @@ function getTextToProject({ progress = "", key, title, refrain, paragraphs, next
 const BIBLE_WINDOWS = [1, 2, 3, 4, 5];
 
 /**
- * The name and icon of each bible.com window, from the bible.com extension's getWindows.
- * @param {Object|null} response { status: 200, windows: [{ index, name, icon }] }
- * @return {Object} { [index]: { name, icon } }, empty when it doesn't tell them (eg. an older version)
+ * The windows defined in the bible.com extension, from its getWindows action (2.27.0).
+ * @param {Object|null} response { status: 200, windows: [{ index, name, icon, enabled }] }
+ * @return {Object|null} { [index]: { name, icon, enabled } }, null when it can't tell them (an older version)
  */
 function getWindowDetails(response) {
-  const windows = response?.status === 200 && Array.isArray(response.windows) ? response.windows : [];
+  if (response?.status !== 200 || !Array.isArray(response.windows)) {
+    return null;
+  }
   const text = value => (typeof value === "string" ? value.trim() : "");
   return Object.fromEntries(
-    windows.filter(win => BIBLE_WINDOWS.includes(win?.index)).map(({ index, name, icon }) => [index, { name: text(name), icon: text(icon) }])
+    response.windows
+      .filter(win => BIBLE_WINDOWS.includes(win?.index))
+      .map(({ index, name, icon, enabled }) => [index, { name: text(name), icon: text(icon), enabled: enabled !== false }])
   );
+}
+
+// The windows to choose for: the defined ones and those with a choice already; all of them when unknown.
+function getListedWindows(details, stored) {
+  return BIBLE_WINDOWS.filter(index => !details || details[index] || (stored && stored[index]));
 }
 
 // chrome.storage.sync: { 1: "ro", 2: "https://norless.com/s/..." } — what each window shows: a language,
@@ -202,9 +211,14 @@ function getWindowMessages(live, language, shown) {
   };
 }
 
+// Whether Norless has something on its screens: not blank, and something live.
+function isShowing(live) {
+  return !!live && !live.blank && !!live.kind;
+}
+
 /**
  * The messages for a window that shows a Norless screen: its page, once. It follows what's live
- * (and blanks) by itself, and sending it again would reload it.
+ * (and blanks) by itself, and sending it again reloads it in a bible.com extension before 2.27.0.
  * @param {String} url the screen's address
  * @param {{text: String|null, frame: String|null}} shown what the window shows (null = unknown)
  */
@@ -217,12 +231,13 @@ function getScreenMessages(url, shown) {
 
 /**
  * The projectVerses request for a reading that goes live: bible.com opens and projects it in the
- * windows that have a language (without an index, so in all enabled windows, when more do). Nothing when it's the reading projected
+ * windows that have a language. For more than one it sends `indexes`, which the bible.com extension knows
+ * from 2.27.0; an older one ignores it and projects in all enabled windows. Nothing when it's the reading projected
  * last; anything else going live (or blank) resets it, so the same reading projects again.
  * @param {Object} live a "norless:live" message, with reading: { usfm: "JHN 3:16-18" } | null
  * @param {String|null} last the reading projected last
  * @param {Number[]} indexes the windows with a language, eg. [1, 2]
- * @return {{last: String|null, payload: {reference: String, index?: Number}|null}}
+ * @return {{last: String|null, payload: {reference: String, index?: Number, indexes?: Number[]}|null}}
  */
 function getReadingRequest(live, last, indexes) {
   const usfm = !live.blank && live.kind === "reading" && typeof live.reading?.usfm === "string" ? live.reading.usfm : null;
@@ -231,7 +246,7 @@ function getReadingRequest(live, last, indexes) {
   }
   return {
     last: usfm,
-    payload: indexes.length === 1 ? { reference: usfm, index: indexes[0] } : { reference: usfm }
+    payload: indexes.length === 1 ? { reference: usfm, index: indexes[0] } : { reference: usfm, indexes }
   };
 }
 
