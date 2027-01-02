@@ -4,7 +4,7 @@ for [Chrome extension for Norless improvements](README.md) by [@Matei Nicolae](h
 
 Works together with [Project verses from bible.com](https://chromewebstore.google.com/detail/project-verses-from-bible/fklnkmnlobkpoiifnbnemdpamheoanpj) extension.
 
-## 2.12.0 (soon)
+## 2.12.0 (2027-01-02)
 
 - [x] 🪟 **Up to 5 bible.com windows**: the popup has a row for each window the bible.com extension can have (enable them in its **Displays** page); what was picked for `Window 1` and `Window 2` stays, the others start `Disabled`
 - [x] 🎨 **Windows easy to tell apart**: each row has the window's number in its color from the bible.com extension, and with [Project verses from bible.com](https://chromewebstore.google.com/detail/project-verses-from-bible/fklnkmnlobkpoiifnbnemdpamheoanpj) 2.27.0 also the name and icon chosen for it there; only the windows defined there are listed, `off` marks the disabled ones. With an older version: `Window 1` to `Window 5`
